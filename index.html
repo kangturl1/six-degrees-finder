@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#00463c">
+<title>몇 단계 만에?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 차분한 교통 안내 앱. IDEA: 지하철 노선도 — 사람은 역, 관계는 선로.
+   PICTURE: 출발→도착 경로 카드, 그리고 찾은 경로의 세로 노선도.
+   COLOUR: 짙은 녹색 바탕, 라임 흰색, 코랄 강조. 출처별 색(위키데이터 파랑, 논문 보라, 나 주황).
+   TYPE: IBM Plex Sans KR, 한국어 줄바꿈은 단어 단위. LAYOUT: 위 검색 카드, 아래 결과, 맨 아래 내 관계. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f3f6f4,#08171a);--panel:light-dark(#ffffff,#10272a);--ink:light-dark(#10231f,#e6f1ec);--mute:light-dark(#5d6f69,#97ada6);
+ --line:light-dark(#dde6e2,#22403c);--soft:light-dark(#eef4f1,#163432);--field:light-dark(#ffffff,#0c1f21);
+ --green:#00463c;--green2:#0b5a4d;--lime:#e6f5c8;--coral:#ff6f59;--coralInk:#3b0f07;
+ --wd:light-dark(#2563a8,#7fb3ee);--oa:light-dark(#7a3fb0,#c39af0);--me:light-dark(#c4471f,#ff9a74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,16px)}
+header{background:var(--green);color:var(--lime);padding:clamp(28px,5vw,52px) 0 96px}
+h1{font-size:clamp(28px,6.4vw,44px);line-height:1.15;margin:0 0 10px;font-weight:700;text-wrap:balance}
+.lede{margin:0;color:#c6e0cf;font-size:15px;max-width:52ch}
+.card{background:var(--panel);border-radius:16px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 12px 32px -12px rgba(0,40,30,.35);padding:16px}
+#route{margin-top:-72px;position:relative;z-index:2}
+.leg{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start}
+.pin{position:relative;height:100%;display:flex;justify-content:center}
+.pin i{display:block;width:16px;height:16px;border-radius:50%;border:4px solid var(--green);background:var(--panel);margin-top:15px;position:relative;z-index:1}
+.leg.to .pin i{border-color:var(--coral)}
+.leg.from .pin::after{content:"";position:absolute;top:31px;bottom:-22px;width:3px;background:repeating-linear-gradient(var(--line) 0 5px,transparent 5px 9px)}
+.legs{position:relative;display:grid;gap:12px}
+.swap{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:3;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:18px;cursor:pointer}
+.legs .pk{padding-right:50px}
+.pk{position:relative}
+.pk .lab{display:block;font-size:12px;color:var(--mute);margin:0 0 2px 2px}
+input,select,button{font:inherit;font-size:16px}
+input[type=text]{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--field);color:var(--ink)}
+input[type=text]::placeholder{color:var(--mute)}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.res{list-style:none;margin:6px 0 0;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;max-height:340px;overflow-y:auto;position:absolute;left:0;right:0;z-index:10;box-shadow:0 16px 32px -12px rgba(0,0,0,.3)}
+.res:empty{display:none}
+.res li button{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px 12px;border-radius:8px;cursor:pointer}
+.res li button:hover,.res li button:focus-visible{background:var(--soft)}
+.res li button[disabled]{cursor:default;color:var(--mute)}
+.res small{display:block;color:var(--mute);font-size:13px;line-height:1.4;margin-top:2px}
+.tag{display:inline-block;font-size:11px;font-weight:500;border-radius:99px;padding:1px 8px;margin-right:6px;vertical-align:2px;white-space:nowrap;border:1px solid currentColor}
+.t-wd{color:var(--wd)}.t-oa{color:var(--oa)}.t-me{color:var(--me)}
+.chip{display:flex;align-items:center;gap:6px;min-height:48px;border-radius:10px;padding:6px 6px 6px 12px;background:var(--soft)}
+.chip b{flex:1;font-weight:500;line-height:1.3}
+.chip .tags{display:flex;flex-wrap:wrap;gap:2px}
+.chip button{background:none;border:0;color:var(--mute);font-size:22px;min-width:40px;min-height:40px;border-radius:8px;cursor:pointer}
+.me-btn{background:none;border:0;color:var(--green);font-size:14px;font-weight:500;padding:6px 2px 0;cursor:pointer;min-height:32px}
+:root[data-theme=dark] .me-btn{color:var(--lime)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .me-btn{color:var(--lime)}}
+.opts{display:flex;flex-wrap:wrap;gap:10px 18px;margin:16px 0 14px;padding-top:14px;border-top:1px solid var(--line)}
+.opt{display:flex;flex-direction:column;gap:4px}
+.opt span{font-size:12px;color:var(--mute)}
+.seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label span{display:block;min-width:40px;min-height:36px;padding:7px 11px;border-radius:8px;text-align:center;font-size:14px;color:var(--ink);cursor:pointer;line-height:22px}
+.seg input:checked+span{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:500}
+.seg input:focus-visible+span{outline:3px solid var(--coral)}
+.go{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--coral);color:var(--coralInk);font-weight:700;font-size:17px;cursor:pointer}
+.go:disabled{background:var(--soft);color:var(--mute);cursor:default}
+.stopb{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:500;cursor:pointer}
+.ex{display:flex;gap:8px;overflow-x:auto;padding:14px 2px 4px;scrollbar-width:none}
+.ex::-webkit-scrollbar{display:none}
+.ex span{flex:none;font-size:13px;color:var(--mute);align-self:center}
+.ex button{flex:none;min-height:40px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 14px;font-size:14px;cursor:pointer;white-space:nowrap}
+.ex button:hover{border-color:var(--green)}
+section{padding:28px 0}
+#status{font-weight:500;margin:0 0 14px;font-size:17px}
+.prog{display:none;margin-bottom:8px}
+.prog.on{display:block}
+.track{height:6px;border-radius:3px;background:var(--soft);overflow:hidden;margin-bottom:12px}
+.track i{display:block;height:100%;width:35%;border-radius:3px;background:var(--green);animation:run 1.2s ease-in-out infinite}
+:root[data-theme=dark] .track i{background:var(--lime)}
+@keyframes run{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+@media(prefers-reduced-motion:reduce){.track i{animation:none;width:100%;opacity:.4}}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stats b{display:block;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
+.stats small{color:var(--mute);font-size:12px}
+.sum{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-bottom:18px}
+.big{font-size:44px;font-weight:700;line-height:1;color:var(--green)}
+:root[data-theme=dark] .big{color:var(--lime)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .big,:root:not([data-theme=light]) .track i{color:var(--lime);background-color:transparent}:root:not([data-theme=light]) .track i{background:var(--lime)}}
+.sum p{margin:0;color:var(--mute);font-size:14px;line-height:1.4}
+.sum .acts{margin-left:auto;display:flex;gap:8px}
+.small{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px;font-size:14px;cursor:pointer}
+.metro{list-style:none;margin:0;padding:0}
+.st,.hop{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px}
+.rail{position:relative;display:flex;justify-content:center}
+.rail::before{content:"";position:absolute;top:0;bottom:0;width:6px;background:var(--green)}
+:root[data-theme=dark] .rail::before{background:#2f8f7c}:root[data-theme=dark] .dot{border-color:#2f8f7c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .rail::before{background:#2f8f7c}:root:not([data-theme=light]) .dot{border-color:#2f8f7c}}
+.st:first-child .rail::before{top:30px}.st:last-child .rail::before{bottom:calc(100% - 30px)}
+.dot{position:relative;z-index:1;width:24px;height:24px;margin-top:18px;border-radius:50%;background:var(--panel);border:5px solid var(--green)}
+.st.end .dot{border-color:var(--coral);width:28px;height:28px;margin-top:16px}
+.who{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:6px 0}
+.who b{font-size:18px;font-weight:700;display:block;line-height:1.3}
+.who a{color:inherit;text-decoration-color:var(--line);text-underline-offset:3px}
+.who small{display:block;color:var(--mute);font-size:14px;line-height:1.45;margin-top:2px}
+.who .tags{margin-bottom:4px}
+.edge{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:10px 0 10px 2px;font-size:14px;color:var(--mute)}
+.edge em{font-style:normal;color:var(--ink);font-weight:500}
+.edge a{color:var(--mute);font-size:13px}
+.edge .warn{color:var(--me);font-size:13px}
+.ghost-metro{opacity:.55}
+.ghost-metro .who{border-style:dashed;background:transparent}
+.ghost-metro .who b{color:var(--mute);font-weight:500;font-size:16px}
+.ghost-metro .rail::before{background:repeating-linear-gradient(var(--line) 0 8px,transparent 8px 14px)}
+.ghost-metro .dot{border-color:var(--line)}
+details.mine{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+details.mine summary{list-style:none;cursor:pointer;padding:16px;display:flex;align-items:center;gap:10px;min-height:56px}
+details.mine summary::-webkit-details-marker{display:none}
+details.mine summary b{flex:1;font-size:17px}
+.badge{min-width:26px;height:26px;border-radius:13px;background:var(--soft);font-size:13px;display:inline-grid;place-items:center;padding:0 8px;font-weight:500}
+.chev{transition:transform .2s;color:var(--mute)}
+details[open] .chev{transform:rotate(180deg)}
+.mine .body{padding:0 16px 16px}
+.mine .hint{margin:0 0 14px;color:var(--mute);font-size:14px}
+.mine .grid{display:grid;gap:10px}
+.links{list-style:none;padding:0;margin:16px 0 0}
+.links li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.links li span{flex:1;font-size:15px;line-height:1.45}
+.links li span i{font-style:normal;color:var(--mute)}
+.links li button{min-width:40px;min-height:40px;background:none;border:1px solid var(--line);border-radius:10px;color:var(--mute);cursor:pointer}
+.empty{color:var(--mute);font-size:14px}
+footer{padding:8px 0 40px;font-size:13px;color:var(--mute)}
+footer a{color:inherit}
+.toast{position:sticky;bottom:16px;margin:0 auto;width:max-content;max-width:90%;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.hero{display:flex;align-items:center;gap:24px}
+.hero>div{flex:1}
+.motif{width:150px;flex:none}
+@media(max-width:560px){.motif{display:none}}
+.more{margin-top:14px;border-top:1px solid var(--line)}
+.more summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;font-size:14px;font-weight:500}
+.more summary::-webkit-details-marker{display:none}
+.more summary small{flex:1;color:var(--mute);font-weight:400;font-size:13px;text-align:right}
+.more .opts{margin:0 0 14px;padding-top:0;border-top:0}
+.more:not([open]){margin-bottom:12px}
+.opt.full{flex-basis:100%}
+.toggles{display:flex;flex-wrap:wrap;gap:8px}
+.toggles label{position:relative}
+.toggles input{position:absolute;opacity:0;pointer-events:none}
+.toggles span{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border-radius:99px;border:1px solid var(--line);font-size:14px;cursor:pointer;color:var(--mute)}
+.toggles span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--line)}
+.toggles input:checked+span{color:var(--ink);border-color:var(--green);background:var(--soft)}
+.toggles input:checked+span::before{background:var(--green)}
+.toggles input:focus-visible+span{outline:3px solid var(--coral)}
+.ex .rec{border-style:dashed}
+.ex .clr{border:0;background:transparent;color:var(--mute);padding:0 6px;text-decoration:underline}
+.tabs{display:flex;gap:6px;margin:0 0 16px;flex-wrap:wrap}
+.tabs button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--green);border-color:var(--green);color:var(--lime);font-weight:500}
+.who .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.who .acts button{min-height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:13px;cursor:pointer}
+.who .acts button:hover{color:var(--ink);border-color:var(--green)}
+.backup{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.imp{margin-top:10px;display:grid;gap:8px}
+.imp textarea{width:100%;font:13px/1.5 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--field);color:var(--ink);resize:vertical}
+.err{color:var(--me);font-size:13px;margin:0}
+.sum .acts{flex-wrap:wrap}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .toggles input:checked+span{border-color:#2f8f7c}:root:not([data-theme=light]) .toggles input:checked+span::before{background:var(--lime)}:root:not([data-theme=light]) .pin i{border-color:#2f8f7c}:root:not([data-theme=light]) .leg.to .pin i{border-color:var(--coral)}}
+:root[data-theme=dark] .toggles input:checked+span{border-color:#2f8f7c}:root[data-theme=dark] .toggles input:checked+span::before{background:var(--lime)}
+</style>
+</head>
+<body>
+<header><div class="wrap hero">
+  <div>
+    <h1>두 사람은 몇 단계 만에 이어질까</h1>
+    <p class="lede">배우·가수·학자·정치인 누구든, 이름 두 개만 넣으면 함께 출연한 작품, 같은 그룹, 가족, 사제, 공동 논문을 따라 연결을 찾아요.</p>
+  </div>
+  <svg class="motif" viewBox="0 0 160 120" aria-hidden="true"><path d="M10 100 C50 100 50 60 80 60 S110 20 150 20" fill="none" stroke="#e6f5c8" stroke-width="6" stroke-linecap="round" opacity=".9"/><path d="M10 40 H60 C80 40 80 90 110 90 H150" fill="none" stroke="#ff6f59" stroke-width="6" stroke-linecap="round" opacity=".85"/><g fill="#00463c" stroke-width="5"><circle cx="10" cy="100" r="8" stroke="#e6f5c8"/><circle cx="80" cy="60" r="8" stroke="#e6f5c8"/><circle cx="150" cy="20" r="8" stroke="#e6f5c8"/><circle cx="10" cy="40" r="8" stroke="#ff6f59"/><circle cx="150" cy="90" r="8" stroke="#ff6f59"/></g></svg>
+</div></header>
+
+<div class="wrap">
+  <div class="card" id="route">
+    <div class="legs">
+      <div class="leg from"><div class="pin"><i></i></div><div class="pk" id="pkA" data-label="출발"></div></div>
+      <div class="leg to"><div class="pin"><i></i></div><div class="pk" id="pkB" data-label="도착"></div></div>
+      <button class="swap" id="swap" aria-label="출발과 도착 바꾸기" title="출발과 도착 바꾸기">⇅</button>
+    </div>
+    <details class="more" id="more">
+      <summary><span>찾을 관계</span><small id="moreSum"></small><span class="chev" aria-hidden="true">▾</span></summary>
+      <div class="opts">
+        <div class="opt full"><span id="fl">단계 수는 자동으로 정해져요. 찾을 때 쓸 관계만 고르세요.</span><div class="toggles" role="group" aria-labelledby="fl" id="filters"></div></div>
+      </div>
+    </details>
+    <button class="go" id="go" disabled>출발과 도착을 골라 주세요</button>
+    <button class="stopb" id="stop" hidden>탐색 멈추기</button>
+  </div>
+  <div class="ex" id="ex"></div>
+
+  <section aria-live="polite">
+    <p id="status">검색 결과가 여기에 노선도로 나와요.</p>
+    <div class="prog" id="prog"><div class="track"><i></i></div><div class="stats" id="stats"></div></div>
+    <div id="out"></div>
+  </section>
+
+  <details class="mine" id="mine">
+    <summary><b>내가 아는 관계</b><span class="badge" id="cnt">0</span><span class="chev" aria-hidden="true">▾</span></summary>
+    <div class="body">
+      <p class="hint">데이터에 없는 관계를 직접 넣으면 탐색에 함께 쓰여요. 예: 나 — 문지호(논문 DB), 메모 ‘수업을 듣고 대화’. 이 기기의 브라우저에만 저장되니, 다른 기기로 옮길 땐 백업 코드를 쓰세요.</p>
+      <div class="grid">
+        <div class="pk" id="pkC" data-label="사람 1"></div>
+        <div class="pk" id="pkD" data-label="사람 2"></div>
+        <input type="text" id="note" placeholder="관계 메모 (예: 수업을 듣고 대화)" aria-label="관계 메모" maxlength="60">
+        <button class="go" id="add" disabled>관계 추가</button>
+      </div>
+      <ul class="links" id="links"></ul>
+      <div class="backup">
+        <button class="small" id="exp">백업 코드 복사</button>
+        <button class="small" id="impT">백업 코드 붙여넣기</button>
+      </div>
+      <div class="imp" id="imp" hidden>
+        <textarea id="impText" rows="3" placeholder="복사해 둔 백업 코드를 붙여넣으세요" aria-label="백업 코드"></textarea>
+        <p class="err" id="impErr" hidden></p>
+        <button class="go" id="impGo">가져오기</button>
+      </div>
+    </div>
+  </details>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<footer><div class="wrap">
+  데이터: <a href="https://www.wikidata.org">Wikidata</a>(영화·드라마 출연과 감독, 음악 그룹, 지도교수, 사제, 배우자, 가족, 파트너, 주요 인물), <a href="https://openalex.org">OpenAlex</a>(공동 논문, 저자별 인용 많은 논문 100편 기준). 데이터에 없는 관계는 찾을 수 없으니, 못 찾았다면 아는 관계를 직접 추가해 보세요. 찾은 경로는 가장 짧은 경로가 아닐 수 있고, 연결마다 붙은 출처 링크로 확인하는 게 좋아요.
+</div></footer>
+
+<script>
+{
+const WD = 'https://query.wikidata.org/sparql';
+const OA = 'https://api.openalex.org';
+const RELS = {P184:'박사 지도 관계',P185:'박사 지도 관계',P1066:'사제 관계',P802:'사제 관계',P26:'배우자',P451:'연인·파트너',P3373:'형제자매',P22:'부모·자녀',P25:'부모·자녀',P40:'부모·자녀',P1038:'친척',P1327:'협업 파트너',P3342:'주요 인물로 기록'};
+const ACAD = 'wd:Q1650915 wd:Q901 wd:Q81096 wd:Q13582652 wd:Q1326886 wd:Q2305987 wd:Q1622272 wd:Q169470 wd:Q170790 wd:Q82594 wd:Q593644 wd:Q864503 wd:Q188094 wd:Q4964182 wd:Q2374149 wd:Q205375 wd:Q39631 wd:Q3400985 wd:Q16267607';
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[.\-,]/g, ' ').split(/\s+/).filter(w => w.length > 1).join(' ');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = s => document.querySelector(s);
+const last = u => String(u).split('/').pop();
+const nodes = new Map();
+function reg(n){
+  const o = nodes.get(n.key);
+  if (o){ for (const k in n) if (o[k] == null && n[k] != null && n[k] !== '') o[k] = n[k]; return o; }
+  nodes.set(n.key, n); return n;
+}
+reg({key:'me', label:'나', desc:'직접 추가한 관계로 연결'});
+
+async function getJSON(url){
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('응답 오류 ' + r.status);
+  return r.json();
+}
+async function sparql(q){
+  const j = await getJSON(WD + '?format=json&query=' + encodeURIComponent(q));
+  return j.results.bindings;
+}
+const strOrcid = o => o ? String(o).replace('https://orcid.org/','') : null;
+
+async function mapOA(authors){
+  const ids = authors.map(a => last(a.id)).filter(Boolean);
+  const orc = authors.map(a => strOrcid(a.orcid)).filter(Boolean);
+  const out = {};
+  if (!ids.length && !orc.length) return out;
+  const parts = [];
+  if (ids.length) parts.push(`{VALUES ?a {${ids.map(i => `"${i}"`).join(' ')}} ?s wdt:P10283 ?a}`);
+  if (orc.length) parts.push(`{VALUES ?o {${orc.map(i => `"${i}"`).join(' ')}} ?s wdt:P496 ?o}`);
+  const rows = await sparql(`SELECT ?s ?a ?o WHERE {${parts.join(' UNION ')}}`).catch(() => []);
+  for (const r of rows){
+    const q = last(r.s.value);
+    if (r.a) out['id:' + r.a.value] = q;
+    if (r.o) out['or:' + r.o.value] = q;
+  }
+  return out;
+}
+function oaNode(a, map, desc){
+  const id = last(a.id), q = map['id:' + id] || map['or:' + strOrcid(a.orcid)];
+  return reg({key: q || 'oa:' + id, label: a.display_name, qid: q || null, oa: id, orcid: strOrcid(a.orcid), desc});
+}
+
+function getLinks(){ try { return JSON.parse(localStorage.getItem('six-links') || '[]'); } catch { return []; } }
+function setLinks(l){ try { localStorage.setItem('six-links', JSON.stringify(l)); } catch {} }
+
+const GROUP = {P184:'acad',P185:'acad',P1066:'acad',P802:'acad',P26:'family',P451:'family',P3373:'family',P22:'family',P25:'family',P40:'family',P1038:'family',P1327:'other',P3342:'other'};
+let filters = {acad: true, family: true, celeb: true, paper: true, other: true};
+const GROUPS = 'wd:Q215380 wd:Q5741069 wd:Q216337 wd:Q641066 wd:Q9212979 wd:Q2088357';
+async function labelsFor(ids){
+  const out = {}, list = [...new Set(ids)];
+  for (let i = 0; i < list.length; i += 250){
+    const rows = await sparql(`SELECT ?x ?xLabel WHERE { VALUES ?x {${list.slice(i, i + 250).map(q => 'wd:' + q).join(' ')}} SERVICE wikibase:label { bd:serviceParam wikibase:language "ko,en,mul". } }`).catch(() => []);
+    for (const r of rows) out[last(r.x.value)] = r.xLabel ? r.xLabel.value : last(r.x.value);
+  }
+  return out;
+}
+async function expandCeleb(qn, res){
+  for (let i = 0; i < qn.length; i += 20){
+    if (stopFlag) return;
+    const vals = qn.slice(i, i + 20).map(n => 'wd:' + n.qid).join(' ');
+    const [cast, band] = await Promise.all([
+      sparql(`SELECT ?s ?o (COUNT(DISTINCT ?w) AS ?n) (SAMPLE(?w) AS ?w1) WHERE { VALUES ?s {${vals}} VALUES ?r1 {wdt:P161 wdt:P57} VALUES ?r2 {wdt:P161 wdt:P57} ?w ?r1 ?s . ?w ?r2 ?o . FILTER(?o != ?s) ?o wdt:P31 wd:Q5 } GROUP BY ?s ?o`).catch(() => []),
+      sparql(`SELECT DISTINCT ?s ?o ?g WHERE { VALUES ?s {${vals}} { ?g wdt:P527 ?s . ?g wdt:P527 ?o } UNION { ?s wdt:P463 ?g . VALUES ?gt {${GROUPS}} ?g wdt:P31 ?gt . ?o wdt:P463 ?g } FILTER(?o != ?s) ?o wdt:P31 wd:Q5 } LIMIT 3000`).catch(() => [])
+    ]);
+    const by = new Map();
+    for (const r of cast){
+      const sq = last(r.s.value);
+      if (!by.has(sq)) by.set(sq, []);
+      by.get(sq).push({o: last(r.o.value), n: +r.n.value, w: last(r.w1.value)});
+    }
+    const keep = [];
+    for (const [sq, arr] of by) keep.push(...arr.sort((x, y) => y.n - x.n).slice(0, 30).map(x => ({...x, s: sq})));
+    const bands = band.slice(0, 600).map(r => ({s: last(r.s.value), o: last(r.o.value), g: last(r.g.value)}));
+    const lab = await labelsFor([...keep.flatMap(x => [x.o, x.w]), ...bands.flatMap(x => [x.o, x.g])]);
+    for (const x of bands){
+      if (!res.has(x.s)) continue;
+      reg({key: x.o, label: lab[x.o] || x.o, qid: x.o});
+      res.get(x.s).push({key: x.o, edge: {label: `그룹 ‘${lab[x.g] || x.g}’ 멤버`, src: 'wd', url: 'https://www.wikidata.org/wiki/' + x.g}});
+    }
+    for (const x of keep){
+      if (!res.has(x.s)) continue;
+      reg({key: x.o, label: lab[x.o] || x.o, qid: x.o});
+      res.get(x.s).push({key: x.o, edge: {label: `〈${lab[x.w] || x.w}〉 함께 출연·작업` + (x.n > 1 ? ` 외 ${x.n - 1}편` : ''), src: 'wd', url: 'https://www.wikidata.org/wiki/' + x.w}});
+    }
+  }
+}
+const cache = new Map();
+async function expandAll(batch){
+  const sig = Object.keys(filters).filter(k => filters[k]).join(',') + '|';
+  const miss = batch.filter(k => !cache.has(sig + k));
+  if (miss.length){
+    const r = await expand(miss);
+    if (!stopFlag) for (const k of miss) cache.set(sig + k, r.get(k) || []);
+    else return r;
+  }
+  const res = new Map(batch.map(k => [k, [...(cache.get(sig + k) || [])]]));
+  for (const l of getLinks()){
+    reg(l.a); reg(l.b);
+    const e = {label: '직접 추가: ' + (l.note || '아는 사이'), src: 'me'};
+    if (res.has(l.a.key)) res.get(l.a.key).unshift({key: l.b.key, edge: e});
+    if (res.has(l.b.key)) res.get(l.b.key).unshift({key: l.a.key, edge: e});
+  }
+  return res;
+}
+async function expand(batch){
+  const res = new Map(batch.map(k => [k, []]));
+  const qn = batch.map(k => nodes.get(k)).filter(n => n && n.qid);
+  for (let i = 0; i < qn.length; i += 40){
+    if (stopFlag) return res;
+    const vals = qn.slice(i, i + 40).map(n => 'wd:' + n.qid).join(' ');
+    const ps = Object.keys(RELS).filter(p => filters[GROUP[p]]).map(p => 'wdt:' + p).join(' ') || 'wdt:P0';
+    const nq = pat => sparql(`SELECT ?s ?p ?o ?oLabel WHERE { VALUES ?s {${vals}} VALUES ?p {${ps}} ${pat} . ?o wdt:P31 wd:Q5. SERVICE wikibase:label { bd:serviceParam wikibase:language "ko,en,mul". } } LIMIT 4000`);
+    const [fw, rv, ids] = await Promise.all([
+      nq('?s ?p ?o'), nq('?o ?p ?s'),
+      sparql(`SELECT ?s ?oa ?or ?en ?ac WHERE { VALUES ?s {${vals}} OPTIONAL{?s wdt:P10283 ?oa} OPTIONAL{?s wdt:P496 ?or} OPTIONAL{?s rdfs:label ?en FILTER(lang(?en)="en")} BIND(EXISTS{?s wdt:P184|wdt:P185|wdt:P1066|wdt:P802 ?x} || EXISTS{VALUES ?occ {${ACAD}} ?s wdt:P106 ?occ} AS ?ac) }`)
+    ]);
+    const rows = fw.map(r => (r.d = 'f', r)).concat(rv.map(r => (r.d = 'r', r)));
+    for (const r of ids){
+      const n = nodes.get(last(r.s.value)); if (!n) continue;
+      if (r.oa && !n.oa && /^A\d+$/.test(r.oa.value)) n.oa = r.oa.value;
+      if (r.or && !n.orcid) n.orcid = r.or.value;
+      if (r.en) n.en = r.en.value;
+      if (r.ac) n.acad = r.ac.value === 'true';
+    }
+    for (const r of rows){
+      const s = last(r.s.value), o = last(r.o.value), p = last(r.p.value);
+      if (s === o || !res.has(s)) continue;
+      const label = r.oLabel ? r.oLabel.value : o;
+      reg({key: o, label: /^Q\d+$/.test(label) ? o : label, qid: o});
+      const holder = r.d === 'f' ? s : o;
+      res.get(s).push({key: o, edge: {label: RELS[p], src: 'wd', url: 'https://www.wikidata.org/wiki/' + holder + '#' + p}});
+    }
+  }
+  for (const n of qn){
+    if (!n.oa && n.orcid && !stopFlag){
+      try { const a = await getJSON(`${OA}/authors/orcid:${n.orcid}?select=id`); n.oa = last(a.id); } catch {}
+    }
+  }
+  const guess = !filters.paper ? [] : qn.filter(n => !n.oa && n.acad && n.en && !n.tried).slice(0, 15);
+  await Promise.all(guess.map(async n => {
+    n.tried = true;
+    try {
+      const j = await getJSON(`${OA}/authors?search=${encodeURIComponent(n.en)}&per-page=5&select=id,display_name,works_count`);
+      const hit = (j.results || []).find(a => norm(a.display_name) === norm(n.en) && a.works_count >= 3);
+      if (hit){ n.oa = last(hit.id); n.oaGuess = true; }
+    } catch {}
+  }));
+  if (filters.celeb && qn.length) await expandCeleb(qn, res);
+  const on = filters.paper ? batch.map(k => nodes.get(k)).filter(n => n && n.oa).slice(0, 25) : [];
+  let idx = 0;
+  async function worker(){
+    while (idx < on.length && !stopFlag){
+      const n = on[idx++];
+      try {
+        const j = await getJSON(`${OA}/works?filter=author.id:${n.oa}&per-page=100&sort=cited_by_count:desc&select=id,authorships`);
+        const cnt = new Map();
+        for (const w of j.results || []){
+          if (!w.authorships || w.authorships.length > 30) continue;
+          for (const au of w.authorships){
+            const a = au.author; if (!a || !a.id || last(a.id) === n.oa) continue;
+            const c = cnt.get(a.id) || {a, n: 0}; c.n++; cnt.set(a.id, c);
+          }
+        }
+        const top = [...cnt.values()].sort((x, y) => y.n - x.n).slice(0, 15);
+        const map = await mapOA(top.map(t => t.a));
+        for (const t of top){
+          const m = oaNode(t.a, map);
+          if (m.key === n.key) continue;
+          res.get(n.key).push({key: m.key, edge: {label: `공동 논문 ${t.n}편` + (n.oaGuess ? ' · 이름 일치로 찾은 저자라 확인 필요' : ''), src: 'oa', url: `https://openalex.org/works?filter=authorships.author.id:${n.oa},authorships.author.id:${m.oa || last(t.a.id)}`}});
+        }
+      } catch {}
+    }
+  }
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  return res;
+}
+
+let stopFlag = false;
+function build(par, m){
+  const path = [m], edges = [];
+  let k = m;
+  while (par[0].get(k)){ const {prev, edge} = par[0].get(k); path.unshift(prev); edges.unshift(edge); k = prev; }
+  k = m;
+  while (par[1].get(k)){ const {prev, edge} = par[1].get(k); path.push(prev); edges.push(edge); k = prev; }
+  return {path, edges};
+}
+async function search(a, b, maxHops, budget){
+  const t0 = Date.now();
+  if (a.key === b.key) return [{path: [a.key], edges: []}];
+  const par = [new Map([[a.key, null]]), new Map([[b.key, null]])];
+  const front = [[a.key], [b.key]], depth = [0, 0];
+  let used = 0;
+  while (front[0].length && front[1].length && depth[0] + depth[1] < maxHops){
+    if (stopFlag) return 'stopped';
+    const s = front[0].length <= front[1].length ? 0 : 1;
+    const batch = front[s].slice(0, budget < 100 ? 40 : budget < 300 ? 60 : 100);
+    used += batch.length;
+    log({side: s, depth: depth[s] + 1, used, found: par[0].size + par[1].size});
+    const nb = await expandAll(batch);
+    if (stopFlag) return 'stopped';
+    const next = [], meets = [];
+    for (const k of batch) for (const {key, edge} of nb.get(k) || []){
+      if (par[s].has(key)) continue;
+      par[s].set(key, {prev: k, edge}); next.push(key);
+      if (par[1 - s].has(key)) meets.push(key);
+    }
+    if (meets.length){
+      const seen = new Set(), out = [];
+      for (const m of meets){ const r = build(par, m), sig = r.path.join('>'); if (!seen.has(sig)){ seen.add(sig); out.push(r); } if (out.length === 3) break; }
+      return out;
+    }
+    log({side: s, depth: depth[s] + 1, used, found: par[0].size + par[1].size});
+    front[s] = next.sort((x, y) => (nodes.get(y).qid ? 1 : 0) - (nodes.get(x).qid ? 1 : 0)); depth[s]++;
+    if (used > budget || Date.now() - t0 > 90000) return 'budget';
+  }
+  return null;
+}
+
+
+
+
+function log(p){
+  $('#stats').innerHTML =
+    `<div><b>${p.found.toLocaleString()}</b><small>발견한 사람</small></div>` +
+    `<div><b>${p.used.toLocaleString()}</b><small>확인한 사람</small></div>` +
+    `<div><b>${p.depth}단계</b><small>${p.side ? '도착' : '출발'} 쪽 탐색 중</small></div>`;
+}
+function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1800); }
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+async function copy(t, ok){ try { await navigator.clipboard.writeText(t); toast(ok); } catch { toast('복사하지 못했어요'); } }
+
+function tagHTML(n){
+  if (n.key === 'me') return '<span class="tag t-me">나</span>';
+  return (n.qid ? '<span class="tag t-wd">위키데이터</span>' : '') + (n.oa ? '<span class="tag t-oa">논문 DB</span>' : '');
+}
+function picker(id, allowMe){
+  const box = document.getElementById(id);
+  const label = box.dataset.label;
+  let chosen = null, timer = null, seq = 0;
+  const api = {get: () => chosen, set, onchange: () => {}};
+  function draw(focus){
+    if (chosen){
+      box.innerHTML = `<span class="lab">${esc(label)}</span><div class="chip"><b>${esc(chosen.label)}</b><span class="tags">${tagHTML(chosen)}</span><button aria-label="${esc(label)} 지우기">×</button></div>`;
+      box.querySelector('button').onclick = () => set(null, true);
+    } else {
+      box.innerHTML = `<label class="lab" for="${id}-in">${esc(label)}</label><input type="text" id="${id}-in" placeholder="이름으로 검색 (한글·영문)" autocomplete="off" enterkeyhint="search"><ul class="res"></ul>${allowMe ? '<button class="me-btn" type="button">‘나’로 정하기</button>' : ''}`;
+      const inp = box.querySelector('input'), ul = box.querySelector('ul');
+      if (allowMe) box.querySelector('.me-btn').onclick = () => set(nodes.get('me'));
+      inp.oninput = () => { clearTimeout(timer); timer = setTimeout(() => find(inp.value.trim(), ul), 350); };
+      inp.onkeydown = e => {
+        if (e.key === 'Escape') ul.innerHTML = '';
+        if (e.key === 'ArrowDown' || e.key === 'Enter'){ const b = ul.querySelector('button:not([disabled])'); if (b){ e.preventDefault(); e.key === 'Enter' ? b.click() : b.focus(); } }
+      };
+      if (focus) inp.focus();
+    }
+  }
+  function set(n, focus){ chosen = n; draw(focus); api.onchange(); }
+  async function find(q, ul){
+    const my = ++seq;
+    if (q.length < 2){ ul.innerHTML = ''; return; }
+    ul.innerHTML = '<li><button disabled>찾는 중…</button></li>';
+    const mine = [];
+    const seenKeys = new Set();
+    for (const l of getLinks()) for (const n of [l.a, l.b]){
+      if (n.key !== 'me' && !seenKeys.has(n.key) && norm(n.label).includes(norm(q))){ seenKeys.add(n.key); mine.push(n); }
+    }
+    const [w, o] = await Promise.all([
+      getJSON(`https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(q)}&language=ko&uselang=ko&type=item&limit=6&format=json&origin=*`).then(j => j.search || []).catch(() => []),
+      getJSON(`${OA}/authors?search=${encodeURIComponent(q)}&per-page=5&select=id,display_name,orcid,last_known_institutions,works_count`).then(j => j.results || []).catch(() => [])
+    ]);
+    if (my !== seq) return;
+    const items = mine.slice(0, 3).map(n => ({t: 'me', name: n.label, d: '내가 추가한 관계에 있는 사람', n}));
+    for (const r of w) items.push({t: 'wd', name: r.label || r.id, d: r.description || '설명 없음', raw: r});
+    for (const r of o){
+      const inst = r.last_known_institutions && r.last_known_institutions[0] ? r.last_known_institutions[0].display_name : '';
+      items.push({t: 'oa', name: r.display_name, d: [inst, `논문 ${r.works_count}편`].filter(Boolean).join(' · '), raw: r});
+    }
+    if (!items.length){ ul.innerHTML = '<li><button disabled>결과가 없어요. 영문 이름으로도 찾아보세요.</button></li>'; return; }
+    const tl = {wd: '위키데이터', oa: '논문 DB', me: '내 관계'};
+    ul.innerHTML = items.map((it, i) => `<li><button data-i="${i}"><span class="tag t-${it.t}">${tl[it.t]}</span>${esc(it.name)}<small>${esc(it.d)}</small></button></li>`).join('');
+    const btns = [...ul.querySelectorAll('button[data-i]')];
+    btns.forEach((b, i) => {
+      b.onkeydown = e => {
+        if (e.key === 'ArrowDown' && btns[i + 1]){ e.preventDefault(); btns[i + 1].focus(); }
+        if (e.key === 'ArrowUp'){ e.preventDefault(); (btns[i - 1] || box.querySelector('input')).focus(); }
+      };
+      b.onclick = async () => {
+        const it = items[+b.dataset.i];
+        if (it.n) return set(reg({...it.n}));
+        if (it.t === 'wd') return set(reg({key: it.raw.id, label: it.raw.label || it.raw.id, qid: it.raw.id, desc: it.raw.description}));
+        b.innerHTML = '연결 정보 확인 중…';
+        const map = await mapOA([it.raw]);
+        set(oaNode(it.raw, map, it.d));
+      };
+    });
+  }
+  draw();
+  return api;
+}
+
+const saved = store.get('six-opts', {filters});
+filters = {...filters, ...(saved.filters || {})};
+function seg(id, name, opts, val){
+  document.getElementById(id).innerHTML = opts.map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}"${v == val ? ' checked' : ''}><span>${t}</span></label>`).join('');
+}
+const FL = [['celeb', '공동 출연·그룹'], ['family', '가족·배우자'], ['acad', '지도교수·사제'], ['paper', '공동 논문'], ['other', '협업·주요 인물']];
+$('#filters').innerHTML = FL.map(([k, t]) => `<label><input type="checkbox" value="${k}"${filters[k] ? ' checked' : ''}><span>${t}</span></label>`).join('');
+const radio = n => +document.querySelector(`input[name=${n}]:checked`).value;
+function syncOpts(){
+  document.querySelectorAll('#filters input').forEach(i => filters[i.value] = i.checked);
+  if (!Object.values(filters).some(Boolean)){ filters.paper = true; document.querySelector('#filters input[value=paper]').checked = true; toast('관계를 하나 이상 골라야 해요'); }
+  store.set('six-opts', {filters});
+  const off = FL.filter(([k]) => !filters[k]).map(([, t]) => t);
+  $('#moreSum').textContent = off.length ? `${FL.length - off.length}종 사용 중` : '전부 사용 중';
+}
+$('#more').addEventListener('change', syncOpts);
+syncOpts();
+
+const A = picker('pkA', true), B = picker('pkB', false), C = picker('pkC', true), D = picker('pkD', false);
+let busy = false;
+function ready(){
+  const ok = A.get() && B.get();
+  $('#go').disabled = !ok || busy;
+  $('#go').textContent = ok ? '경로 찾기' : '출발과 도착을 골라 주세요';
+  $('#add').disabled = !(C.get() && D.get());
+}
+A.onchange = B.onchange = C.onchange = D.onchange = ready;
+$('#swap').onclick = () => { const a = A.get(), b = B.get(); A.set(b); B.set(a); };
+
+const slim = n => ({key: n.key, label: n.label, qid: n.qid || null, oa: n.oa || null, orcid: n.orcid || null});
+const EX = [
+  [{key: 'Q180727', label: 'John Cage', qid: 'Q180727'}, {key: 'Q1203', label: 'John Lennon', qid: 'Q1203'}],
+  [{key: 'Q110321685', label: 'Charles W. Roeder', qid: 'Q110321685'}, {key: 'Q5348233', label: 'Egor Popov', qid: 'Q5348233'}],
+  [{key: 'Q484400', label: '송강호', qid: 'Q484400'}, {key: 'Q3454165', label: 'Kevin Bacon', qid: 'Q3454165'}],
+  [{key: 'Q7186', label: 'Marie Curie', qid: 'Q7186'}, {key: 'Q937', label: 'Albert Einstein', qid: 'Q937'}]
+];
+function drawEx(){
+  const rec = store.get('six-recent', []);
+  const pairs = rec.length ? rec : EX;
+  $('#ex').innerHTML = `<span>${rec.length ? '최근' : '예시'}</span>` + pairs.map((p, i) => `<button data-i="${i}"${rec.length ? ' class="rec"' : ''}>${esc(p[0].label)} → ${esc(p[1].label)}</button>`).join('') + (rec.length ? '<button class="clr" id="clr">지우기</button>' : '');
+  $('#ex').querySelectorAll('button[data-i]').forEach(b => b.onclick = () => {
+    const p = pairs[+b.dataset.i];
+    A.set(reg({...p[0]})); B.set(reg({...p[1]})); run();
+  });
+  if (rec.length) $('#clr').onclick = () => { store.set('six-recent', []); drawEx(); };
+}
+function remember(a, b){
+  const rec = store.get('six-recent', []).filter(p => !(p[0].key === a.key && p[1].key === b.key));
+  rec.unshift([slim(a), slim(b)]);
+  store.set('six-recent', rec.slice(0, 6)); drawEx();
+}
+
+async function describe(path){
+  const q = [...new Set(path.map(k => nodes.get(k)).filter(n => n.qid).map(n => n.qid))];
+  if (!q.length) return;
+  for (let t = 0; t < 2; t++) try {
+    const j = await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${q.slice(0, 50).join('|')}&props=labels|descriptions&languages=ko|en&format=json&origin=*`);
+    for (const id in j.entities){
+      const e = j.entities[id], n = nodes.get(id); if (!n) continue;
+      const lab = e.labels && (e.labels.ko || e.labels.en);
+      const des = e.descriptions && (e.descriptions.ko || e.descriptions.en);
+      if (lab) n.label = lab.value;
+      if (des) n.desc = des.value;
+    }
+    return;
+  } catch { await new Promise(r => setTimeout(r, 800)); }
+}
+function nodeURL(n){
+  if (n.qid) return 'https://www.wikidata.org/wiki/' + n.qid;
+  if (n.oa) return 'https://openalex.org/authors/' + n.oa;
+  return null;
+}
+function ghost(){
+  $('#out').innerHTML = '<ol class="metro ghost-metro" aria-hidden="true">' +
+    ['출발', '…', '도착'].map((t, i) => `<li class="st${i !== 1 ? ' end' : ''}"><div class="rail"><span class="dot"></span></div><div class="who"><b>${t}</b></div></li>` + (i < 2 ? '<li class="hop"><div class="rail"></div><div class="edge">관계</div></li>' : '')).join('') + '</ol>';
+}
+const shareKey = n => n.qid || (n.oa ? 'oa:' + n.oa : null);
+function shareURL(a, b){
+  const ka = shareKey(a), kb = shareKey(b);
+  if (!ka || !kb) return null;
+  return location.href.split('#')[0] + '#' + new URLSearchParams({a: ka, an: a.label, b: kb, bn: b.label}).toString();
+}
+let cur = null;
+function render(routes, sel, secs){
+  cur = {routes, sel, secs};
+  const r = routes[sel], steps = r.edges.length;
+  const first = nodes.get(r.path[0]), lastN = nodes.get(r.path[r.path.length - 1]);
+  let h = `<div class="sum"><span class="big">${steps}단계</span><p>${esc(first.label)}에서<br>${esc(lastN.label)}까지 · 중간에 ${Math.max(steps - 1, 0)}명${secs != null ? ` · ${secs}초` : ''}</p><div class="acts"><button class="small" id="copy">경로 복사</button>${shareURL(A.get() || first, B.get() || lastN) ? '<button class="small" id="share">링크 복사</button>' : ''}</div></div>`;
+  if (routes.length > 1) h += `<div class="tabs" role="tablist">${routes.map((x, i) => `<button role="tab" aria-selected="${i === sel}" data-i="${i}">경로 ${i + 1} · ${esc(nodes.get(x.path[Math.floor(x.path.length / 2)]).label)} 경유</button>`).join('')}</div>`;
+  h += '<ol class="metro">';
+  r.path.forEach((k, i) => {
+    const n = nodes.get(k), u = nodeURL(n);
+    const mid = i > 0 && i < r.path.length - 1;
+    h += `<li class="st${!mid ? ' end' : ''}"><div class="rail"><span class="dot"></span></div><div class="who"><div class="tags">${tagHTML(n)}</div><b>${u ? `<a href="${esc(u)}">${esc(n.label)}</a>` : esc(n.label)}</b>${n.desc ? `<small>${esc(n.desc)}</small>` : ''}${mid ? `<div class="acts"><button data-k="${esc(k)}" data-to="A">여기서 출발</button><button data-k="${esc(k)}" data-to="B">여기로 도착</button></div>` : ''}</div></li>`;
+    const e = r.edges[i];
+    if (e){
+      const [main, warn] = e.label.split(' · ');
+      h += `<li class="hop"><div class="rail"></div><div class="edge"><span class="tag t-${e.src}">${e.src === 'wd' ? '위키데이터' : e.src === 'oa' ? '논문 DB' : '직접 추가'}</span><em>${esc(main.replace('직접 추가: ', ''))}</em>${warn ? `<span class="warn">${esc(warn)}</span>` : ''}${e.url ? `<a href="${esc(e.url)}">출처</a>` : ''}</div></li>`;
+    }
+  });
+  $('#out').innerHTML = h + '</ol>';
+  $('#out').querySelectorAll('.tabs button').forEach(b => b.onclick = () => render(routes, +b.dataset.i, secs));
+  $('#out').querySelectorAll('.who .acts button').forEach(b => b.onclick = () => {
+    const n = nodes.get(b.dataset.k);
+    (b.dataset.to === 'A' ? A : B).set(n);
+    $('#route').scrollIntoView({behavior: 'smooth', block: 'start'});
+    toast(`${n.label}을(를) ${b.dataset.to === 'A' ? '출발' : '도착'}로 정했어요`);
+  });
+  $('#copy').onclick = () => copy(r.path.map((k, i) => nodes.get(k).label + (r.edges[i] ? ` —(${r.edges[i].label})→ ` : '')).join('') + `\n총 ${steps}단계`, '경로를 복사했어요');
+  if ($('#share')) $('#share').onclick = () => copy(shareURL(A.get() || first, B.get() || lastN), '링크를 복사했어요');
+}
+
+async function run(){
+  if (!A.get() || !B.get() || busy) return;
+  busy = true; stopFlag = false; ready();
+  $('#stop').hidden = false; $('#go').hidden = true;
+  $('#out').innerHTML = ''; $('#prog').classList.add('on');
+  log({found: 2, used: 0, depth: 1, side: 0});
+  const a = A.get(), b = B.get(), t0 = performance.now();
+  $('#status').textContent = `${a.label} → ${b.label} 경로를 찾는 중이에요`;
+  $('#status').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
+  try {
+    const r = await search(a, b, 12, 900);
+    const secs = Math.round((performance.now() - t0) / 100) / 10;
+    if (Array.isArray(r)){
+      remember(a, b);
+      render(r, 0, secs);
+      $('#status').textContent = r.length > 1 ? `같은 길이의 경로를 ${r.length}개 찾았어요. 연결마다 출처를 눌러 확인해 보세요.` : '경로를 찾았어요. 연결마다 출처를 눌러 확인해 보세요.';
+      const all = r.flatMap(x => x.path);
+      describe(all).then(() => { if (cur && cur.routes === r) render(r, cur.sel, secs); });
+    } else {
+      ghost();
+      $('#status').textContent = r === 'stopped' ? '탐색을 멈췄어요.'
+        : '공개 데이터로는 연결을 찾지 못했어요. 두 사람 사이에 아는 관계가 있다면 아래에 추가해 보세요.';
+      if (r !== 'stopped') $('#mine').open = true;
+    }
+  } catch (e){
+    ghost();
+    $('#status').textContent = '데이터를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+  }
+  busy = false; $('#prog').classList.remove('on');
+  $('#stop').hidden = true; $('#go').hidden = false; ready();
+}
+$('#go').onclick = run;
+$('#stop').onclick = () => { stopFlag = true; $('#stop').textContent = '멈추는 중…'; setTimeout(() => $('#stop').textContent = '탐색 멈추기', 1500); };
+
+function drawLinks(){
+  const l = getLinks();
+  $('#cnt').textContent = l.length;
+  $('#links').innerHTML = l.length ? l.map((x, i) => `<li><span>${esc(x.a.label)} <i>— ${esc(x.note || '아는 사이')} —</i> ${esc(x.b.label)}</span><button data-i="${i}" aria-label="${esc(x.a.label)}와 ${esc(x.b.label)} 관계 삭제">×</button></li>`).join('') : '<li class="empty">아직 추가한 관계가 없어요.</li>';
+  $('#links').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const k = getLinks(), [gone] = k.splice(+b.dataset.i, 1); setLinks(k); drawLinks();
+    toast(`${gone.a.label}—${gone.b.label} 관계를 지웠어요`);
+  });
+}
+$('#add').onclick = () => {
+  const a = C.get(), b = D.get();
+  if (a.key === b.key){ toast('서로 다른 두 사람을 골라 주세요'); return; }
+  const l = getLinks();
+  if (l.some(x => (x.a.key === a.key && x.b.key === b.key) || (x.a.key === b.key && x.b.key === a.key))){ toast('이미 추가한 관계예요'); return; }
+  l.push({a: slim(a), b: slim(b), note: $('#note').value.trim()});
+  setLinks(l); $('#note').value = ''; C.set(null); D.set(null); drawLinks(); toast('관계를 추가했어요');
+};
+$('#exp').onclick = () => {
+  const l = getLinks();
+  if (!l.length){ toast('백업할 관계가 없어요'); return; }
+  copy(btoa(unescape(encodeURIComponent(JSON.stringify(l)))), '백업 코드를 복사했어요');
+};
+$('#impT').onclick = () => { $('#imp').hidden = !$('#imp').hidden; if (!$('#imp').hidden) $('#impText').focus(); };
+$('#impText').oninput = () => { $('#impErr').hidden = true; };
+$('#impGo').onclick = () => {
+  const t = $('#impText').value.trim();
+  if (!t){ $('#impErr').textContent = '백업 코드를 먼저 붙여넣어 주세요.'; $('#impErr').hidden = false; return; }
+  try {
+    const arr = JSON.parse(decodeURIComponent(escape(atob(t))));
+    if (!Array.isArray(arr) || !arr.every(x => x && x.a && x.b && x.a.key && x.b.key)) throw 0;
+    const l = getLinks(), has = new Set(l.map(x => x.a.key + '|' + x.b.key));
+    let n = 0;
+    for (const x of arr) if (!has.has(x.a.key + '|' + x.b.key)){ l.push({a: slim(x.a), b: slim(x.b), note: String(x.note || '').slice(0, 60)}); n++; }
+    setLinks(l); drawLinks(); $('#impText').value = ''; $('#imp').hidden = true;
+    toast(n ? `관계 ${n}개를 가져왔어요` : '새로 가져올 관계가 없어요');
+  } catch {
+    $('#impErr').textContent = '백업 코드를 읽지 못했어요. 복사한 코드 전체를 붙여넣었는지 확인해 주세요.'; $('#impErr').hidden = false;
+  }
+};
+document.addEventListener('click', e => { if (!e.target.closest('.pk')) document.querySelectorAll('.res').forEach(u => u.innerHTML = ''); });
+
+function fromHash(){
+  const p = new URLSearchParams(location.hash.slice(1));
+  const a = p.get('a'), b = p.get('b');
+  if (!a || !b) return false;
+  const mk = (k, l) => /^Q\d+$/.test(k) ? reg({key: k, label: l || k, qid: k}) : /^oa:A\d+$/.test(k) ? reg({key: k, label: l || k, oa: k.slice(3)}) : null;
+  const na = mk(a, p.get('an')), nb = mk(b, p.get('bn'));
+  if (!na || !nb) return false;
+  A.set(na); B.set(nb); return true;
+}
+drawLinks(); drawEx(); ghost(); ready();
+if (fromHash()) run();
+window.addEventListener('hashchange', () => { if (fromHash()) run(); });
+}
+</script>
+</body>
+</html>
