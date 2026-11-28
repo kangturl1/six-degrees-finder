@@ -251,10 +251,23 @@ function reg(n){
 }
 reg({key:'me', label:'나', desc:'직접 추가한 관계로 연결'});
 
-async function getJSON(url){
-  const r = await fetch(url);
-  if (!r.ok) throw new Error('응답 오류 ' + r.status);
-  return r.json();
+async function getJSON(url, tries = 2){
+  for (let t = 0; ; t++){
+    const r = await fetch(url);
+    if (r.ok) return r.json();
+    if ((r.status === 429 || r.status >= 500) && t < tries - 1){ await new Promise(res => setTimeout(res, 1500 * (t + 1))); continue; }
+    throw new Error('응답 오류 ' + r.status);
+  }
+}
+const sq = s => String(s).replace(/[\\"]/g, ' ').replace(/[\r\n]/g, ' ').slice(0, 80);
+async function wdSearch(q){
+  try {
+    const rows = await sparql(`SELECT ?item ?itemLabel ?itemDescription ?h WHERE { SERVICE wikibase:mwapi { bd:serviceParam wikibase:endpoint "www.wikidata.org"; wikibase:api "EntitySearch"; mwapi:search "${sq(q)}"; mwapi:language "ko". ?item wikibase:apiOutputItem mwapi:item. ?ord wikibase:apiOrdinal true. } BIND(EXISTS{?item wdt:P31 wd:Q5} AS ?h) SERVICE wikibase:label { bd:serviceParam wikibase:language "ko,en,mul". } } ORDER BY DESC(?h) ?ord LIMIT 8`);
+    return rows.map(r => ({id: last(r.item.value), label: r.itemLabel ? r.itemLabel.value : last(r.item.value), description: r.itemDescription ? r.itemDescription.value : '', human: r.h && r.h.value === 'true'})).filter((x, i, a) => a.findIndex(y => y.id === x.id) === i).slice(0, 6);
+  } catch {
+    const j = await getJSON(`https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(q)}&language=ko&uselang=ko&type=item&limit=6&format=json&origin=*`);
+    return j.search || [];
+  }
 }
 async function sparql(q){
   const j = await getJSON(WD + '?format=json&query=' + encodeURIComponent(q));
@@ -511,17 +524,18 @@ function picker(id, allowMe){
       if (n.key !== 'me' && !seenKeys.has(n.key) && norm(n.label).includes(norm(q))){ seenKeys.add(n.key); mine.push(n); }
     }
     const [w, o] = await Promise.all([
-      getJSON(`https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(q)}&language=ko&uselang=ko&type=item&limit=6&format=json&origin=*`).then(j => j.search || []).catch(() => []),
-      getJSON(`${OA}/authors?search=${encodeURIComponent(q)}&per-page=5&select=id,display_name,orcid,last_known_institutions,works_count`).then(j => j.results || []).catch(() => [])
+      wdSearch(q).catch(() => null),
+      getJSON(`${OA}/authors?search=${encodeURIComponent(q)}&per-page=5&select=id,display_name,orcid,last_known_institutions,works_count`).then(j => j.results || []).catch(() => null)
     ]);
+    const failed = w === null && o === null;
     if (my !== seq) return;
     const items = mine.slice(0, 3).map(n => ({t: 'me', name: n.label, d: '내가 추가한 관계에 있는 사람', n}));
-    for (const r of w) items.push({t: 'wd', name: r.label || r.id, d: r.description || '설명 없음', raw: r});
-    for (const r of o){
+    for (const r of w || []) items.push({t: 'wd', name: r.label || r.id, d: r.description || '설명 없음', raw: r});
+    for (const r of o || []){
       const inst = r.last_known_institutions && r.last_known_institutions[0] ? r.last_known_institutions[0].display_name : '';
       items.push({t: 'oa', name: r.display_name, d: [inst, `논문 ${r.works_count}편`].filter(Boolean).join(' · '), raw: r});
     }
-    if (!items.length){ ul.innerHTML = '<li><button disabled>결과가 없어요. 영문 이름으로도 찾아보세요.</button></li>'; return; }
+    if (!items.length){ ul.innerHTML = `<li><button disabled>${failed ? '검색 서버에 연결하지 못했어요. 잠시 뒤 다시 입력해 보세요.' : '결과가 없어요. 영문 이름으로도 찾아보세요.'}</button></li>`; return; }
     const tl = {wd: '위키데이터', oa: '논문 DB', me: '내 관계'};
     ul.innerHTML = items.map((it, i) => `<li><button data-i="${i}"><span class="tag t-${it.t}">${tl[it.t]}</span>${esc(it.name)}<small>${esc(it.d)}</small></button></li>`).join('');
     const btns = [...ul.querySelectorAll('button[data-i]')];
@@ -599,17 +613,14 @@ function remember(a, b){
 async function describe(path){
   const q = [...new Set(path.map(k => nodes.get(k)).filter(n => n.qid).map(n => n.qid))];
   if (!q.length) return;
-  for (let t = 0; t < 2; t++) try {
-    const j = await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${q.slice(0, 50).join('|')}&props=labels|descriptions&languages=ko|en&format=json&origin=*`);
-    for (const id in j.entities){
-      const e = j.entities[id], n = nodes.get(id); if (!n) continue;
-      const lab = e.labels && (e.labels.ko || e.labels.en);
-      const des = e.descriptions && (e.descriptions.ko || e.descriptions.en);
-      if (lab) n.label = lab.value;
-      if (des) n.desc = des.value;
+  try {
+    const rows = await sparql(`SELECT ?x ?xLabel ?xDescription WHERE { VALUES ?x {${q.slice(0, 60).map(i => 'wd:' + i).join(' ')}} SERVICE wikibase:label { bd:serviceParam wikibase:language "ko,en,mul". } }`);
+    for (const r of rows){
+      const n = nodes.get(last(r.x.value)); if (!n) continue;
+      if (r.xLabel && !/^Q\d+$/.test(r.xLabel.value)) n.label = r.xLabel.value;
+      if (r.xDescription) n.desc = r.xDescription.value;
     }
-    return;
-  } catch { await new Promise(r => setTimeout(r, 800)); }
+  } catch {}
 }
 function nodeURL(n){
   if (n.qid) return 'https://www.wikidata.org/wiki/' + n.qid;
