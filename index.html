@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#00463c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>몇 단계 만에?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -169,13 +172,48 @@ footer a{color:inherit}
 .sum .acts{flex-wrap:wrap}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .toggles input:checked+span{border-color:#2f8f7c}:root:not([data-theme=light]) .toggles input:checked+span::before{background:var(--lime)}:root:not([data-theme=light]) .pin i{border-color:#2f8f7c}:root:not([data-theme=light]) .leg.to .pin i{border-color:var(--coral)}}
 :root[data-theme=dark] .toggles input:checked+span{border-color:#2f8f7c}:root[data-theme=dark] .toggles input:checked+span::before{background:var(--lime)}
+.modes{display:inline-flex;gap:4px;margin-top:18px;background:rgba(255,255,255,.1);border-radius:12px;padding:4px}
+.modes button{min-height:40px;padding:0 16px;border:0;border-radius:9px;background:transparent;color:#cfe6d2;font-size:15px;cursor:pointer}
+.modes button[aria-selected=true]{background:var(--lime);color:var(--green);font-weight:700}
+.install{margin-left:8px;min-height:40px;padding:0 14px;border-radius:9px;border:1px solid rgba(230,245,200,.5);background:transparent;color:var(--lime);font-size:14px;cursor:pointer}
+#game{margin-top:-72px;position:relative;z-index:2}
+.gq{margin:0 0 4px;font-size:14px;color:var(--mute)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin:8px 0 16px}
+.pair div{background:var(--soft);border-radius:12px;padding:12px;text-align:center;min-height:84px;display:flex;flex-direction:column;justify-content:center}
+.pair b{font-size:18px;line-height:1.25}
+.pair small{color:var(--mute);font-size:12px;line-height:1.35;margin-top:4px}
+.pair i{font-style:normal;color:var(--mute);font-size:20px}
+.guess{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.guess button{min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:18px;font-weight:700;cursor:pointer}
+.guess button:hover:not(:disabled){border-color:var(--coral)}
+.guess button.pick{background:var(--coral);border-color:var(--coral);color:var(--coralInk)}
+.guess button:disabled{cursor:default}
+.verdict{border-radius:12px;padding:12px 14px;margin-bottom:12px;font-weight:500}
+.verdict.ok{background:light-dark(#e3f4d0,#1d3a1c);color:light-dark(#1d5410,#c9eeb0)}
+.verdict.near{background:light-dark(#fff1d6,#3a2f14);color:light-dark(#7a4f00,#f5d58e)}
+.verdict.no{background:light-dark(#fde6e1,#3d1f19);color:light-dark(#8c2a14,#ffb7a6)}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.score div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center}
+.score b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.score small{color:var(--mute);font-size:12px}
+.grow{display:flex;gap:8px;flex-wrap:wrap}
+.grow .small{flex:1}
+.recs{margin-top:14px}
+.recs h3{font-size:15px;margin:0 0 6px}
+.recs li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:8px 0;font-size:15px}
+.recs li b{white-space:nowrap}
+.recs ul{list-style:none;margin:0;padding:0}
+.cachebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--soft);border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:14px;color:var(--mute)}
+.cachebar button{margin-left:auto}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header><div class="wrap hero">
   <div>
     <h1>두 사람은 몇 단계 만에 이어질까</h1>
-    <p class="lede">배우·가수·학자·정치인 누구든, 이름 두 개만 넣으면 함께 출연한 작품, 같은 그룹, 가족, 사제, 공동 논문을 따라 연결을 찾아요.</p>
+    <p class="lede">배우·가수·운동선수·학자·기업가 누구든, 이름 두 개만 넣으면 함께 출연한 작품, 같은 그룹과 팀, 가족, 사제, 공동 논문을 따라 연결을 찾아요.</p>
+    <div><div class="modes" role="tablist"><button role="tab" aria-selected="true" data-m="find">경로 찾기</button><button role="tab" aria-selected="false" data-m="game">몇 단계 게임</button></div><button class="install" id="install" hidden>앱으로 설치</button></div>
   </div>
   <svg class="motif" viewBox="0 0 160 120" aria-hidden="true"><path d="M10 100 C50 100 50 60 80 60 S110 20 150 20" fill="none" stroke="#e6f5c8" stroke-width="6" stroke-linecap="round" opacity=".9"/><path d="M10 40 H60 C80 40 80 90 110 90 H150" fill="none" stroke="#ff6f59" stroke-width="6" stroke-linecap="round" opacity=".85"/><g fill="#00463c" stroke-width="5"><circle cx="10" cy="100" r="8" stroke="#e6f5c8"/><circle cx="80" cy="60" r="8" stroke="#e6f5c8"/><circle cx="150" cy="20" r="8" stroke="#e6f5c8"/><circle cx="10" cy="40" r="8" stroke="#ff6f59"/><circle cx="150" cy="90" r="8" stroke="#ff6f59"/></g></svg>
 </div></header>
@@ -190,11 +228,20 @@ footer a{color:inherit}
     <details class="more" id="more">
       <summary><span>찾을 관계</span><small id="moreSum"></small><span class="chev" aria-hidden="true">▾</span></summary>
       <div class="opts">
-        <div class="opt full"><span id="fl">단계 수는 자동으로 정해져요. 찾을 때 쓸 관계만 고르세요.</span><div class="toggles" role="group" aria-labelledby="fl" id="filters"></div></div>
+        <div class="opt full"><span id="fl">단계 수는 자동으로 정해져요. 찾을 때 쓸 관계만 고르세요. ‘같은 학교 출신’은 연결이 너무 쉬워져서 기본으로 꺼 뒀어요.</span><div class="toggles" role="group" aria-labelledby="fl" id="filters"></div></div>
       </div>
     </details>
     <button class="go" id="go" disabled>출발과 도착을 골라 주세요</button>
     <button class="stopb" id="stop" hidden>탐색 멈추기</button>
+  </div>
+  <div class="card" id="game" hidden>
+    <p class="gq">이 두 사람은 몇 단계 만에 이어질까요?</p>
+    <div class="pair" id="pair"></div>
+    <div class="guess" id="guess"></div>
+    <div id="verdict"></div>
+    <div class="grow"><button class="small" id="nextQ">다른 문제</button><button class="small" id="meQ">‘나’와의 거리 재기</button></div>
+    <div class="score" id="score"></div>
+    <div class="recs" id="recs"></div>
   </div>
   <div class="ex" id="ex"></div>
 
@@ -230,7 +277,7 @@ footer a{color:inherit}
 </div>
 
 <footer><div class="wrap">
-  데이터: <a href="https://www.wikidata.org">Wikidata</a>(영화·드라마 출연과 감독, 음악 그룹, 지도교수, 사제, 배우자, 가족, 파트너, 주요 인물), <a href="https://openalex.org">OpenAlex</a>(공동 논문, 저자별 인용 많은 논문 100편 기준). 데이터에 없는 관계는 찾을 수 없으니, 못 찾았다면 아는 관계를 직접 추가해 보세요. 찾은 경로는 가장 짧은 경로가 아닐 수 있고, 연결마다 붙은 출처 링크로 확인하는 게 좋아요.
+  데이터: <a href="https://www.wikidata.org">Wikidata</a>(영화·드라마 출연과 감독, 음악 그룹, 스포츠 팀, 공동 창업, 공직 전임·후임, 출신 학교, 지도교수, 사제, 배우자, 가족, 파트너, 주요 인물), <a href="https://openalex.org">OpenAlex</a>(공동 논문, 저자별 인용 많은 논문 100편 기준). 데이터에 없는 관계는 찾을 수 없으니, 못 찾았다면 아는 관계를 직접 추가해 보세요. 찾은 경로는 가장 짧은 경로가 아닐 수 있고, 연결마다 붙은 출처 링크로 확인하는 게 좋아요.
 </div></footer>
 
 <script>
@@ -300,7 +347,7 @@ function getLinks(){ try { return JSON.parse(localStorage.getItem('six-links') |
 function setLinks(l){ try { localStorage.setItem('six-links', JSON.stringify(l)); } catch {} }
 
 const GROUP = {P184:'acad',P185:'acad',P1066:'acad',P802:'acad',P26:'family',P451:'family',P3373:'family',P22:'family',P25:'family',P40:'family',P1038:'family',P1327:'other',P3342:'other'};
-let filters = {acad: true, family: true, celeb: true, paper: true, other: true};
+let filters = {celeb: true, sports: true, family: true, acad: true, paper: true, business: true, politics: true, other: true, school: false};
 const GROUPS = 'wd:Q215380 wd:Q5741069 wd:Q216337 wd:Q641066 wd:Q9212979 wd:Q2088357';
 async function labelsFor(ids){
   const out = {}, list = [...new Set(ids)];
@@ -337,6 +384,41 @@ async function expandCeleb(qn, res){
       if (!res.has(x.s)) continue;
       reg({key: x.o, label: lab[x.o] || x.o, qid: x.o});
       res.get(x.s).push({key: x.o, edge: {label: `〈${lab[x.w] || x.w}〉 함께 출연·작업` + (x.n > 1 ? ` 외 ${x.n - 1}편` : ''), src: 'wd', url: 'https://www.wikidata.org/wiki/' + x.w}});
+    }
+  }
+}
+async function expandMore(qn, res){
+  for (let i = 0; i < qn.length; i += 20){
+    if (stopFlag) return;
+    const vals = qn.slice(i, i + 20).map(n => 'wd:' + n.qid).join(' ');
+    const none = Promise.resolve([]);
+    const [team, pol, biz, sch] = await Promise.all([
+      filters.sports ? sparql(`SELECT ?s ?o ?t ?sl WHERE { VALUES ?s {${vals}} ?s wdt:P54 ?t . ?o wdt:P54 ?t . FILTER(?o != ?s) ?o wikibase:sitelinks ?sl . FILTER(?sl >= 20) } LIMIT 4000`).catch(() => []) : none,
+      filters.politics ? sparql(`SELECT DISTINCT ?s ?o ?pos WHERE { VALUES ?s {${vals}} ?s p:P39 ?st . ?st ps:P39 ?pos . ?st pq:P1365|pq:P1366 ?o . ?o wdt:P31 wd:Q5 } LIMIT 2000`).catch(() => []) : none,
+      filters.business ? sparql(`SELECT DISTINCT ?s ?o ?org WHERE { VALUES ?s {${vals}} ?org wdt:P112 ?s . ?org wdt:P112 ?o . FILTER(?o != ?s) ?o wdt:P31 wd:Q5 } LIMIT 2000`).catch(() => []) : none,
+      filters.school ? sparql(`SELECT ?s ?o ?sch ?sl WHERE { VALUES ?s {${vals}} ?s wdt:P69 ?sch . ?o wdt:P69 ?sch . FILTER(?o != ?s) ?o wikibase:sitelinks ?sl . FILTER(?sl >= 60) } LIMIT 4000`).catch(() => []) : none
+    ]);
+    const top = (rows, via, n) => {
+      const by = new Map();
+      for (const r of rows){
+        const k = last(r.s.value), o = last(r.o.value);
+        if (!by.has(k)) by.set(k, new Map());
+        const m = by.get(k);
+        if (!m.has(o)) m.set(o, {s: k, o, via: last(r[via].value), sl: r.sl ? +r.sl.value : 0});
+      }
+      return [...by.values()].flatMap(m => [...m.values()].sort((x, y) => y.sl - x.sl).slice(0, n));
+    };
+    const sets = [
+      [top(team, 't', 25), x => `〈${x.l}〉 팀 동료`],
+      [top(pol, 'pos', 20), x => `〈${x.l}〉 전임·후임`],
+      [top(biz, 'org', 20), x => `〈${x.l}〉 공동 창업`],
+      [top(sch, 'sch', 10), x => `〈${x.l}〉 같은 학교 출신`]
+    ];
+    const lab = await labelsFor(sets.flatMap(([arr]) => arr.flatMap(x => [x.o, x.via])));
+    for (const [arr, fmt] of sets) for (const x of arr){
+      if (!res.has(x.s)) continue;
+      reg({key: x.o, label: lab[x.o] || x.o, qid: x.o});
+      res.get(x.s).push({key: x.o, edge: {label: fmt({l: lab[x.via] || x.via}), src: 'wd', url: 'https://www.wikidata.org/wiki/' + x.via}});
     }
   }
 }
@@ -402,6 +484,7 @@ async function expand(batch){
     } catch {}
   }));
   if (filters.celeb && qn.length) await expandCeleb(qn, res);
+  if ((filters.sports || filters.politics || filters.business || filters.school) && qn.length) await expandMore(qn, res);
   const on = filters.paper ? batch.map(k => nodes.get(k)).filter(n => n && n.oa).slice(0, 25) : [];
   let idx = 0;
   async function worker(){
@@ -560,10 +643,11 @@ function picker(id, allowMe){
 
 const saved = store.get('six-opts', {filters});
 filters = {...filters, ...(saved.filters || {})};
+if (!('sports' in (saved.filters || {}))) filters.school = false;
 function seg(id, name, opts, val){
   document.getElementById(id).innerHTML = opts.map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}"${v == val ? ' checked' : ''}><span>${t}</span></label>`).join('');
 }
-const FL = [['celeb', '공동 출연·그룹'], ['family', '가족·배우자'], ['acad', '지도교수·사제'], ['paper', '공동 논문'], ['other', '협업·주요 인물']];
+const FL = [['celeb', '공동 출연·그룹'], ['sports', '팀 동료'], ['family', '가족·배우자'], ['acad', '지도교수·사제'], ['paper', '공동 논문'], ['business', '공동 창업'], ['politics', '전임·후임'], ['other', '협업·주요 인물'], ['school', '같은 학교 출신']];
 $('#filters').innerHTML = FL.map(([k, t]) => `<label><input type="checkbox" value="${k}"${filters[k] ? ' checked' : ''}><span>${t}</span></label>`).join('');
 const radio = n => +document.querySelector(`input[name=${n}]:checked`).value;
 function syncOpts(){
@@ -571,7 +655,7 @@ function syncOpts(){
   if (!Object.values(filters).some(Boolean)){ filters.paper = true; document.querySelector('#filters input[value=paper]').checked = true; toast('관계를 하나 이상 골라야 해요'); }
   store.set('six-opts', {filters});
   const off = FL.filter(([k]) => !filters[k]).map(([, t]) => t);
-  $('#moreSum').textContent = off.length ? `${FL.length - off.length}종 사용 중` : '전부 사용 중';
+  $('#moreSum').textContent = `${FL.length - off.length}종 사용 중`;
 }
 $('#more').addEventListener('change', syncOpts);
 syncOpts();
@@ -638,11 +722,12 @@ function shareURL(a, b){
   return location.href.split('#')[0] + '#' + new URLSearchParams({a: ka, an: a.label, b: kb, bn: b.label}).toString();
 }
 let cur = null;
-function render(routes, sel, secs){
-  cur = {routes, sel, secs};
+function render(routes, sel, secs, cached){
+  cur = {routes, sel, secs, cached};
   const r = routes[sel], steps = r.edges.length;
   const first = nodes.get(r.path[0]), lastN = nodes.get(r.path[r.path.length - 1]);
-  let h = `<div class="sum"><span class="big">${steps}단계</span><p>${esc(first.label)}에서<br>${esc(lastN.label)}까지 · 중간에 ${Math.max(steps - 1, 0)}명${secs != null ? ` · ${secs}초` : ''}</p><div class="acts"><button class="small" id="copy">경로 복사</button>${shareURL(A.get() || first, B.get() || lastN) ? '<button class="small" id="share">링크 복사</button>' : ''}</div></div>`;
+  let h = `<div class="sum"><span class="big">${steps}단계</span><p>${esc(first.label)}에서<br>${esc(lastN.label)}까지 · 중간에 ${Math.max(steps - 1, 0)}명${secs != null ? ` · ${secs}초` : ''}</p><div class="acts"><button class="small" id="img">이미지로 공유</button><button class="small" id="copy">경로 복사</button>${shareURL(A.get() || first, B.get() || lastN) ? '<button class="small" id="share">링크 복사</button>' : ''}</div></div>`;
+  if (cached) h = `<div class="cachebar">저장해 둔 결과예요 · ${esc(new Date(cached).toLocaleDateString('ko-KR'))}<button class="small" id="again">다시 찾기</button></div>` + h;
   if (routes.length > 1) h += `<div class="tabs" role="tablist">${routes.map((x, i) => `<button role="tab" aria-selected="${i === sel}" data-i="${i}">경로 ${i + 1} · ${esc(nodes.get(x.path[Math.floor(x.path.length / 2)]).label)} 경유</button>`).join('')}</div>`;
   h += '<ol class="metro">';
   r.path.forEach((k, i) => {
@@ -656,7 +741,7 @@ function render(routes, sel, secs){
     }
   });
   $('#out').innerHTML = h + '</ol>';
-  $('#out').querySelectorAll('.tabs button').forEach(b => b.onclick = () => render(routes, +b.dataset.i, secs));
+  $('#out').querySelectorAll('.tabs button').forEach(b => b.onclick = () => render(routes, +b.dataset.i, secs, cached));
   $('#out').querySelectorAll('.who .acts button').forEach(b => b.onclick = () => {
     const n = nodes.get(b.dataset.k);
     (b.dataset.to === 'A' ? A : B).set(n);
@@ -664,32 +749,64 @@ function render(routes, sel, secs){
     toast(`${n.label}을(를) ${b.dataset.to === 'A' ? '출발' : '도착'}로 정했어요`);
   });
   $('#copy').onclick = () => copy(r.path.map((k, i) => nodes.get(k).label + (r.edges[i] ? ` —(${r.edges[i].label})→ ` : '')).join('') + `\n총 ${steps}단계`, '경로를 복사했어요');
+  $('#img').onclick = () => shareImage(r);
+  if ($('#again')) $('#again').onclick = () => run({force: true});
   if ($('#share')) $('#share').onclick = () => copy(shareURL(A.get() || first, B.get() || lastN), '링크를 복사했어요');
 }
 
-async function run(){
+const RKEY = 'six-results';
+const fsig = () => Object.keys(filters).filter(k => filters[k]).join(',');
+function saveResult(a, b, routes){
+  const all = store.get(RKEY, {}), keep = {};
+  for (const k of new Set(routes.flatMap(x => x.path))){ const n = nodes.get(k); keep[k] = {...slim(n), desc: n.desc || ''}; }
+  all[a.key + '|' + b.key + '|' + fsig()] = {t: Date.now(), routes, nodes: keep};
+  const ks = Object.keys(all).sort((x, y) => all[y].t - all[x].t);
+  for (const k of ks.slice(30)) delete all[k];
+  store.set(RKEY, all);
+}
+function loadResult(a, b){
+  const e = store.get(RKEY, {})[a.key + '|' + b.key + '|' + fsig()];
+  if (!e) return null;
+  for (const k in e.nodes){ const n = reg({...e.nodes[k]}); if (e.nodes[k].label) n.label = e.nodes[k].label; if (e.nodes[k].desc) n.desc = e.nodes[k].desc; }
+  return e;
+}
+let onDone = null;
+async function run(opts = {}){
   if (!A.get() || !B.get() || busy) return;
+  const a = A.get(), b = B.get();
+  const done = onDone; onDone = null;
+  const hit = !opts.force && loadResult(a, b);
+  if (hit){
+    remember(a, b);
+    render(hit.routes, 0, null, hit.t);
+    $('#status').textContent = '경로를 찾았어요. 연결마다 출처를 눌러 확인해 보세요.';
+    $('#status').scrollIntoView({behavior: 'smooth', block: 'start'});
+    if (done) done(hit.routes);
+    return;
+  }
   busy = true; stopFlag = false; ready();
   $('#stop').hidden = false; $('#go').hidden = true;
   $('#out').innerHTML = ''; $('#prog').classList.add('on');
   log({found: 2, used: 0, depth: 1, side: 0});
-  const a = A.get(), b = B.get(), t0 = performance.now();
+  const t0 = performance.now();
   $('#status').textContent = `${a.label} → ${b.label} 경로를 찾는 중이에요`;
   $('#status').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
+  let found = null;
   try {
     const r = await search(a, b, 12, 900);
     const secs = Math.round((performance.now() - t0) / 100) / 10;
     if (Array.isArray(r)){
+      found = r;
       remember(a, b);
       render(r, 0, secs);
       $('#status').textContent = r.length > 1 ? `같은 길이의 경로를 ${r.length}개 찾았어요. 연결마다 출처를 눌러 확인해 보세요.` : '경로를 찾았어요. 연결마다 출처를 눌러 확인해 보세요.';
-      const all = r.flatMap(x => x.path);
-      describe(all).then(() => { if (cur && cur.routes === r) render(r, cur.sel, secs); });
+      saveResult(a, b, r);
+      describe(r.flatMap(x => x.path)).then(() => { saveResult(a, b, r); if (cur && cur.routes === r) render(r, cur.sel, secs); });
     } else {
       ghost();
       $('#status').textContent = r === 'stopped' ? '탐색을 멈췄어요.'
         : '공개 데이터로는 연결을 찾지 못했어요. 두 사람 사이에 아는 관계가 있다면 아래에 추가해 보세요.';
-      if (r !== 'stopped') $('#mine').open = true;
+      if (r !== 'stopped' && mode === 'find') $('#mine').open = true;
     }
   } catch (e){
     ghost();
@@ -697,8 +814,9 @@ async function run(){
   }
   busy = false; $('#prog').classList.remove('on');
   $('#stop').hidden = true; $('#go').hidden = false; ready();
+  if (done) done(found);
 }
-$('#go').onclick = run;
+$('#go').onclick = () => run();
 $('#stop').onclick = () => { stopFlag = true; $('#stop').textContent = '멈추는 중…'; setTimeout(() => $('#stop').textContent = '탐색 멈추기', 1500); };
 
 function drawLinks(){
@@ -751,6 +869,105 @@ function fromHash(){
   if (!na || !nb) return false;
   A.set(na); B.set(nb); return true;
 }
+async function shareImage(r){
+  try { await document.fonts.ready; } catch {}
+  const W = 1080, F = '"IBM Plex Sans KR", sans-serif', rowH = 168;
+  const H = 360 + r.path.length * rowH + 120;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const wrap = (t, max, font) => { g.font = font; const out = []; let line = ''; for (const ch of String(t)){ if (g.measureText(line + ch).width > max && line){ out.push(line); line = ''; } line += ch; } if (line) out.push(line); return out; };
+  g.fillStyle = '#f3f6f4'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#00463c'; g.fillRect(0, 0, W, 300);
+  g.fillStyle = '#e6f5c8'; g.font = `700 140px ${F}`; g.fillText(`${r.edges.length}단계`, 72, 190);
+  g.font = `400 36px ${F}`; g.fillStyle = '#c6e0cf';
+  g.fillText(wrap(`${nodes.get(r.path[0]).label} → ${nodes.get(r.path[r.path.length - 1]).label}`, W - 144, `400 36px ${F}`)[0], 76, 256);
+  const x0 = 120, y0 = 380;
+  g.fillStyle = '#00463c'; g.fillRect(x0 - 7, y0, 14, (r.path.length - 1) * rowH);
+  r.path.forEach((k, i) => {
+    const y = y0 + i * rowH, end = i === 0 || i === r.path.length - 1;
+    g.beginPath(); g.arc(x0, y, end ? 30 : 24, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 12; g.strokeStyle = end ? '#ff6f59' : '#00463c'; g.stroke();
+    g.fillStyle = '#10231f'; g.font = `700 50px ${F}`;
+    g.fillText(wrap(nodes.get(k).label, W - x0 - 140, `700 50px ${F}`)[0], x0 + 66, y + 17);
+    const e = r.edges[i];
+    if (e){
+      g.fillStyle = '#5d6f69'; g.font = `400 32px ${F}`;
+      g.fillText(wrap(e.label.split(' · ')[0].replace('직접 추가: ', ''), W - x0 - 140, `400 32px ${F}`)[0], x0 + 66, y + rowH / 2 + 12);
+    }
+  });
+  g.fillStyle = '#5d6f69'; g.font = `400 28px ${F}`; g.fillText('두 사람은 몇 단계 만에 이어질까 · kangturl1.github.io/six-degrees-finder', 72, H - 56);
+  const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+  const file = new File([blob], 'six-degrees.png', {type: 'image/png'});
+  try {
+    if (navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file], title: '몇 단계 만에?'}); return; }
+  } catch (e){ if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'six-degrees.png'; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('이미지를 저장했어요');
+}
+
+const CELEBS = [['Q484400','송강호','배우'],['Q20145','아이유','가수·배우'],['Q495980','봉준호','영화감독'],['Q439722','손흥민','축구 선수'],['Q229124','김연아','피겨 선수'],['Q491318','이정재','배우'],['Q315484','박찬욱','영화감독'],['Q20150','싸이','가수'],['Q253626','전지현','배우'],['Q498374','마동석','배우'],['Q491013','윤여정','배우'],['Q22338877','정국','BTS 가수'],['Q26707663','리사','블랙핑크 가수'],['Q50603','박지성','축구 선수'],['Q380121','이병헌','배우'],['Q623436','공유','배우'],['Q269742','배두나','배우'],['Q3454165','케빈 베이컨','배우'],['Q2263','톰 행크스','배우'],['Q38111','레오나르도 디카프리오','배우'],['Q26876','테일러 스위프트','가수'],['Q36153','비욘세','가수'],['Q317521','일론 머스크','기업가'],['Q19837','스티브 잡스','기업가'],['Q937','알베르트 아인슈타인','물리학자'],['Q7186','마리 퀴리','과학자'],['Q1203','존 레논','음악가'],['Q2831','마이클 잭슨','가수'],['Q615','리오넬 메시','축구 선수'],['Q11571','크리스티아누 호날두','축구 선수'],['Q41421','마이클 조던','농구 선수'],['Q882','찰리 채플린','배우·감독'],['Q42786','오드리 헵번','배우'],['Q4616','메릴린 먼로','배우'],['Q17714','스티븐 호킹','물리학자'],['Q5284','빌 게이츠','기업가'],['Q8877','스티븐 스필버그','영화감독'],['Q25191','크리스토퍼 놀런','영화감독'],['Q55400','미야자키 하야오','애니메이션 감독'],['Q16397','이소룡','배우'],['Q36970','성룡','배우'],['Q19848','레이디 가가','가수'],['Q15869','프레디 머큐리','가수'],['Q5593','파블로 피카소','화가'],['Q5603','앤디 워홀','예술가'],['Q117012','오노 요코','예술가'],['Q35332','브래드 피트','배우'],['Q34436','스칼렛 요한슨','배우'],['Q43416','키아누 리브스','배우']];
+const GKEY = 'six-game';
+let mode = 'find', quiz = null;
+const gs = () => store.get(GKEY, {played: 0, hit: 0, streak: 0, best: 0, recs: []});
+function drawScore(){
+  const s = gs();
+  $('#score').innerHTML = `<div><b>${s.played}</b><small>푼 문제</small></div><div><b>${s.played ? Math.round(s.hit / s.played * 100) : 0}%</b><small>정답률</small></div><div><b>${s.streak}<span style="font-size:13px;color:var(--mute)"> / 최고 ${s.best}</span></b><small>연속 정답</small></div>`;
+  $('#recs').innerHTML = s.recs.length ? `<h3>‘나’와의 거리</h3><ul>${s.recs.map(x => `<li><span>나 → ${esc(x.label)}</span><b>${x.steps}단계</b></li>`).join('')}</ul>` : '';
+}
+function newQuiz(){
+  let i = Math.floor(Math.random() * CELEBS.length), j;
+  do j = Math.floor(Math.random() * CELEBS.length); while (j === i);
+  quiz = {p: [CELEBS[i], CELEBS[j]], guess: null, me: false};
+  drawQuiz();
+}
+function drawQuiz(){
+  const [p, q] = quiz.p;
+  $('#pair').innerHTML = `<div><b>${esc(p[1])}</b><small>${esc(p[2])}</small></div><i aria-hidden="true">↔</i><div><b>${esc(q[1])}</b><small>${esc(q[2])}</small></div>`;
+  $('#guess').innerHTML = [1, 2, 3, 4, 5, 6].map(n => `<button data-n="${n}"${quiz.guess ? ' disabled' : ''}${quiz.guess === n ? ' class="pick"' : ''} aria-label="${n === 6 ? '6단계 이상' : n + '단계'}">${n === 6 ? '6+' : n}</button>`).join('');
+  $('#verdict').innerHTML = quiz.guess ? '<div class="verdict near">정답을 찾는 중이에요…</div>' : '';
+  $('#guess').querySelectorAll('button').forEach(b => b.onclick = () => guess(+b.dataset.n));
+}
+function guess(n){
+  if (busy || quiz.guess) return;
+  quiz.guess = n; drawQuiz();
+  const mk = x => x[0] === 'me' ? nodes.get('me') : reg({key: x[0], label: x[1], qid: x[0]});
+  A.set(mk(quiz.p[0])); B.set(mk(quiz.p[1]));
+  onDone = routes => {
+    const st = gs();
+    if (!routes){ $('#verdict').innerHTML = '<div class="verdict no">공개 데이터로는 연결을 못 찾았어요. 이 문제는 점수에 넣지 않을게요.</div>'; return; }
+    const steps = routes[0].edges.length, ok = n === 6 ? steps >= 6 : steps === n;
+    st.played++; if (ok){ st.hit++; st.streak++; st.best = Math.max(st.best, st.streak); } else st.streak = 0;
+    if (quiz.p[0][0] === 'me'){
+      st.recs = [{label: quiz.p[1][1], steps}, ...st.recs.filter(x => x.label !== quiz.p[1][1])].slice(0, 8);
+    }
+    store.set(GKEY, st); drawScore();
+    const diff = Math.abs(Math.min(steps, 6) - n);
+    $('#verdict').innerHTML = ok ? `<div class="verdict ok">정답! ${steps}단계예요.</div>`
+      : `<div class="verdict ${diff === 1 ? 'near' : 'no'}">${diff === 1 ? '아깝네요.' : '아쉬워요.'} 정답은 ${steps}단계예요.</div>`;
+  };
+  run();
+}
+$('#nextQ').onclick = () => { if (!busy) newQuiz(); };
+$('#meQ').onclick = () => {
+  if (busy) return;
+  if (!getLinks().some(l => l.a.key === 'me' || l.b.key === 'me')){ toast('먼저 ‘내가 아는 관계’에 나와 아는 사람을 추가해 주세요'); $('#mine').open = true; $('#mine').scrollIntoView({behavior: 'smooth'}); return; }
+  const c = CELEBS[Math.floor(Math.random() * CELEBS.length)];
+  quiz = {p: [['me', '나', '나'], c], guess: null}; drawQuiz();
+};
+function setMode(m){
+  mode = m;
+  document.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.m === m)));
+  $('#route').hidden = m !== 'find'; $('#ex').hidden = m !== 'find'; $('#game').hidden = m !== 'game';
+  if (m === 'game'){ if (!quiz) newQuiz(); drawScore(); }
+}
+document.querySelectorAll('.modes button').forEach(b => b.onclick = () => { if (!busy) setMode(b.dataset.m); });
+
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; $('#install').hidden = false; });
+$('#install').onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); try { await deferredInstall.userChoice; } catch {} deferredInstall = null; $('#install').hidden = true; };
+window.addEventListener('appinstalled', () => { $('#install').hidden = true; toast('홈 화면에 설치했어요'); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
 drawLinks(); drawEx(); ghost(); ready();
 if (fromHash()) run();
 window.addEventListener('hashchange', () => { if (fromHash()) run(); });
